@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Hệ Thống Học Từ Vựng Tinh Gọn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --border-color: #e2e8f0;
+      --sidebar-width: 260px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; transition: all 0.2s ease; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-main); color: var(--text-main); display: flex; min-height: 100vh; }
+
+    /* AUTH SCREEN */
+    .auth-container { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; background: var(--bg-main); position: fixed; top: 0; left: 0; z-index: 9999; }
+    .auth-card { background: var(--bg-card); padding: 40px; border-radius: 24px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04); width: 100%; max-width: 420px; border: 1px solid var(--border-color); text-align: center; }
+    .auth-card h2 { font-size: 1.8em; font-weight: 700; margin-bottom: 24px; color: var(--text-main); }
+    .auth-input { width: 100%; padding: 14px 18px; border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 16px; font-family: inherit; font-size: 1em; outline: none; }
+    .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.1); }
+    .auth-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 1em; margin-top: 8px; }
+    .auth-btn.login { background: var(--text-main); color: #fff; }
+    .auth-btn.login:hover { background: #1e293b; }
+    .auth-btn.reg { background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); margin-top: 12px; }
+    .auth-btn.reg:hover { background: #f1f5f9; color: var(--text-main); }
+
+    /* SIDEBAR LAYOUT */
+    aside { width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border-color); padding: 32px 24px; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; }
+    .logo-area { font-weight: 700; font-size: 1.25em; letter-spacing: -0.5px; margin-bottom: 40px; display: flex; align-items: center; gap: 8px; }
+    .nav-group { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .nav-btn { display: flex; align-items: center; width: 100%; padding: 12px 16px; border: none; background: transparent; border-radius: 12px; color: var(--text-muted); font-weight: 500; font-size: 0.95em; cursor: pointer; font-family: inherit; text-align: left; }
+    .nav-btn:hover { background: #f1f5f9; color: var(--text-main); }
+    .nav-btn.active-sub { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+    .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* MAIN CONTENT */
+    main { margin-left: var(--sidebar-width); flex: 1; padding: 40px 60px; max-width: 1200px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+    .pack-selector { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border-color); font-family: inherit; font-size: 0.95em; font-weight: 600; color: var(--text-main); background: var(--bg-card); cursor: pointer; outline: none; }
+
+    /* PROGRESS SYSTEM WIDGET */
+    .progress-widget { background: var(--bg-card); padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 32px; position: relative; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.85em; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+    .progress-track { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--success); width: 0%; border-radius: 99px; }
+    .btn-reset-mini { background: transparent; border: none; color: var(--danger); font-size: 0.85em; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 2px 6px; }
+
+    /* CORE VIEWS */
+    .view-section { display: none; }
+    .view-section.active-view { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hero-card { background: var(--bg-card); border-radius: 24px; border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(15,23,42,0.02); padding: 60px 40px; text-align: center; position: relative; margin-bottom: 24px; min-height: 340px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .hero-word { font-family: 'Playfair Display', serif; font-size: 3.5em; font-weight: 700; color: var(--text-main); letter-spacing: -1px; margin-bottom: 8px; }
+    .hero-ipa { font-size: 1.1em; color: var(--text-muted); font-style: italic; margin-bottom: 24px; }
+    .hero-meaning { font-size: 1.5em; font-weight: 600; color: var(--success); background: var(--success-bg); padding: 12px 32px; border-radius: 14px; display: inline-block; }
+    .step-badge { position: absolute; top: 24px; left: 24px; font-size: 0.75em; font-weight: 700; color: var(--primary); background: #e0f2fe; padding: 4px 12px; border-radius: 99px; }
+
+    /* OPTIONS & GRID */
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; max-width: 650px; margin: 24px auto 0 auto; }
+    .quiz-btn { background: var(--bg-card); border: 1px solid var(--border-color); padding: 18px 24px; border-radius: 14px; color: var(--text-main); font-family: inherit; font-size: 1em; font-weight: 500; cursor: pointer; text-align: left; }
+    .quiz-btn:hover { background: #f8fafc; border-color: var(--text-muted); transform: translateY(-1px); }
+    .quiz-btn.btn-correct { background: #d1fae5 !important; border-color: var(--success) !important; color: #065f46 !important; font-weight: 600; }
+    .quiz-btn.btn-wrong { background: #fee2e2 !important; border-color: var(--danger) !important; color: #991b1b !important; font-weight: 600; }
+
+    /* PRACTICE STYLING */
+    .practice-header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; background: #fff; padding: 16px; border-radius: 16px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 16px; }
+    .practice-sub-menu { display: flex; gap: 6px; background: #edf2f7; padding: 6px; border-radius: 12px; }
+    .sub-menu-btn { background: transparent; border: none; padding: 8px 16px; border-radius: 8px; font-family: inherit; font-size: 0.9em; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .sub-menu-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+    .selector-box { display: flex; align-items: center; gap: 8px; font-size: 0.9em; font-weight: 600; color: var(--text-main); }
+    .selector-dropdown { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); font-family: inherit; outline: none; background: #fff; cursor: pointer; }
+
+    /* CUSTOM WORD PICKER SELECTION STYLE */
+    .word-picker-container { display: none; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; margin-bottom: 24px; max-height: 250px; overflow-y: auto; }
+    .word-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+    .word-picker-item { display: flex; align-items: center; gap: 8px; font-size: 0.9em; padding: 6px; border-radius: 6px; cursor: pointer; }
+    .word-picker-item:hover { background: #f1f5f9; }
+    .word-picker-item input { cursor: pointer; width: 16px; height: 16px; }
+
+    .input-fill-blank { width: 100%; max-width: 500px; padding: 16px 20px; border: 2px solid var(--border-color); border-radius: 14px; font-family: inherit; font-size: 1.2em; text-align: center; outline: none; margin-top: 16px; }
+    .input-fill-blank:focus { border-color: var(--primary); }
+    
+    .action-row { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
+    .action-btn { background: var(--text-main); color: #fff; padding: 14px 28px; border: none; border-radius: 12px; font-family: inherit; font-weight: 600; cursor: pointer; font-size: 0.95em; }
+    .action-btn:hover { background: #1e293b; }
+    .action-btn.secondary { background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); }
+
+    .result-banner { margin-top: 20px; width: 100%; max-width: 650px; padding: 16px; border-radius: 12px; font-weight: 600; display: none; text-align: center; }
+    .result-banner.correct { background: var(--success-bg); color: #065f46; display: block; }
+    .result-banner.wrong { background: var(--danger-bg); color: #991b1b; display: block; white-space: pre-line; }
+
+    /* TEST INTERFACE */
+    .test-table { width: 100%; border-collapse: collapse; margin-top: 24px; background: var(--bg-card); border-radius: 16px; overflow: hidden; border: 1px solid var(--border-color); }
+    .test-table th { background: #f8fafc; padding: 16px; text-align: left; font-size: 0.85em; font-weight: 700; color: var(--text-muted); border-bottom: 1px solid var(--border-color); text-transform: uppercase; }
+    .test-table td { padding: 16px; border-bottom: 1px solid var(--border-color); }
+    .table-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit; outline: none; }
+    .table-select { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit; background: var(--bg-card); outline: none; }
+    .test-row-wrong { background: #fff1f2; }
+    .feedback-text { color: var(--danger); font-size: 0.85em; font-weight: 600; display: block; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <div id="authSection" class="auth-container">
+    <div class="auth-card">
+      <h2>Hệ Thống Từ Vựng</h2>
+      <input type="text" id="authUsername" class="auth-input" placeholder="Tên tài khoản">
+      <input type="password" id="authPassword" class="auth-input" placeholder="Mật khẩu">
+      <button onclick="login()" class="auth-btn login">Đăng Nhập</button>
+      <button onclick="register()" class="auth-btn reg">Đăng ký tài khoản</button>
+    </div>
+  </div>
+
+  <div id="appContainer" style="display: none; width: 100%;">
+    
+    <aside>
+      <div class="logo-area">📘 Academic Vocab</div>
+      <div class="nav-group">
+        <button id="navLearn" class="nav-btn active-sub" onclick="switchStudySubTab('learn')">1. Learn (Study Progress) 📖</button>
+        <button id="navPractice" class="nav-btn" onclick="switchStudySubTab('practice')">2. Practice Mode 🎯</button>
+        <button id="navTest" class="nav-btn" onclick="switchStudySubTab('test')">3. Test (70 câu) 📝</button>
+      </div>
+      <div class="sidebar-footer">
+        <div>
+          <button id="toggleOrderBtn" style="width:100%; font-size:0.85em; padding:10px;" class="action-btn secondary" onclick="toggleRandom()">Tuần tự</button>
+        </div>
+        <div style="font-size: 0.85em; color: var(--text-muted); font-weight: 600;" id="usernameDisplay">User: -</div>
+        <button onclick="logout()" class="auth-btn reg" style="margin:0; padding:10px;">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div>
+          <h1 style="font-size: 1.75em; font-weight: 700; letter-spacing: -0.5px;" id="mainTitleView">Study Concept</h1>
+          <p id="fileStatus" style="font-size: 0.9em; color: var(--text-muted); margin-top: 4px; font-weight: 500;"></p>
+        </div>
+        <div>
+          <select id="packSelect" class="pack-selector" onchange="changePack()"></select>
+        </div>
+      </header>
+
+      <div class="progress-widget">
+        <div class="progress-meta">
+          <span id="progressTitleLabel">TIẾN ĐỘ BỘ TỰ HIỆN TẠI</span>
+          <div>
+            <span id="progressPercent" style="margin-right: 12px;">0%</span>
+            <button id="resetProgressBtn" class="btn-reset-mini" onclick="triggerResetProgress()">Reset Progress</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="myProgressBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="subView-learn" class="view-section active-view">
+        <div class="hero-card">
+          <div id="smStepIndicator" class="step-badge">BƯỚC 1: XEM TỪ MỚI</div>
+          
+          <div id="smSubViewCard" style="display:none; text-align:center;">
+            <div id="smWord" class="hero-word">Word</div>
+            <div id="smIpa" class="hero-ipa">/ipa/ • Type</div>
+            <div id="smMeaning" class="hero-meaning">Nghĩa của từ</div>
+          </div>
+
+          <div id="smSubViewQuiz" style="display:none; width:100%;">
+            <p id="smQuizQuestion" style="font-size: 1.5em; font-family:'Playfair Display', serif; font-weight:700; text-align:center; margin-bottom:20px;"></p>
+            <div id="smQuizOptions" class="options-grid"></div>
+          </div>
+        </div>
+        <div id="smBannerResult" class="result-banner" style="margin: 0 auto 20px auto;"></div>
+        <div class="action-row">
+          <button id="smActionNext" class="action-btn" onclick="smNextRotation()">Tiếp tục ➡️</button>
+        </div>
+      </div>
+
+      <div id="subView-practice" class="view-section">
+        
+        <div class="practice-header-actions">
+          <div class="practice-sub-menu">
+            <button id="pTabFlash" class="sub-menu-btn active" onclick="switchPracticeTab('flashcard')">Trắc nghiệm Nghĩa</button>
+            <button id="pTabFill" class="sub-menu-btn" onclick="switchPracticeTab('fillgap')">Gõ Điền Từ</button>
+            <button id="pTabPos" class="sub-menu-btn" onclick="switchPracticeTab('pos')">Xác định Loại Từ</button>
+            <button id="pTabStress" class="sub-menu-btn" onclick="switchPracticeTab('stress')">Trọng Âm</button>
+          </div>
+          
+          <div class="selector-box">
+            <span>Bộ từ luyện tập:</span>
+            <select id="practiceFilterSelect" class="selector-dropdown" onchange="reloadPracticeFilter()">
+              <option value="all">Luyện tất cả từ trong Pack</option>
+              <option value="unlearned">Chỉ luyện từ CHƯA THUỘC (bên mục Learn)</option>
+              <option value="custom">Chỉ luyện từ ĐƯỢC TÍCH CHỌN 📌</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customWordPickerZone" class="word-picker-container">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:8px;">
+            <strong style="font-size:0.95em;">Chọn từ bạn muốn luyện tập bên dưới:</strong>
+            <div style="display:flex; gap:10px;">
+              <button onclick="toggleSelectAllCustomWords(true)" class="btn-reset-mini" style="color:var(--primary);">Chọn tất cả</button>
+              <button onclick="toggleSelectAllCustomWords(false)" class="btn-reset-mini" style="color:var(--danger);">Bỏ chọn hết</button>
+            </div>
+          </div>
+          <div id="customWordPickerGrid" class="word-picker-grid"></div>
+        </div>
+
+        <div id="box-flashcard" class="hero-card">
+          <p id="flashQuestion" class="hero-word" style="font-size:2.8em; margin-bottom:24px;"></p>
+          <div id="flashOptions" class="options-grid"></div>
+        </div>
+
+        <div id="box-fillgap" class="hero-card" style="display:none;">
+          <p id="gapQuestion" style="font-size:1.6em; font-weight:600; color:var(--text-muted); text-align:center;"></p>
+          <input type="text" id="gapInput" class="input-fill-blank" placeholder="Gõ từ tiếng Anh..." autocomplete="off">
+          <div class="action-row" style="margin-top:20px;">
+            <button onclick="suggestLetter()" class="action-btn secondary" style="padding:10px 20px;">Gợi ý ký tự ✨</button>
+          </div>
+        </div>
+
+        <div id="box-pos" class="hero-card" style="display:none;">
+          <p id="posWord" class="hero-word" style="font-size:3em; margin-bottom:24px;"></p>
+          <div id="posOptions" class="options-grid">
+            <button class="quiz-btn" onclick="checkPos('noun', this)">Noun (Danh từ)</button>
+            <button class="quiz-btn" onclick="checkPos('adjective', this)">Adjective (Tính từ)</button>
+            <button class="quiz-btn" onclick="checkPos('verb', this)">Verb (Động từ)</button>
+            <button class="quiz-btn" onclick="checkPos('adverb', this)">Adverb (Trạng từ)</button>
+            <button class="quiz-btn" onclick="checkPos('preposition', this)">Preposition (Giới từ)</button>
+          </div>
+        </div>
+
+        <div id="box-stress" class="hero-card" style="display:none;">
+          <p id="stressWord" class="hero-word" style="font-size:3em; margin-bottom:24px;"></p>
+          <div id="stressOptions" style="display:flex; gap:12px; justify-content:center; width:100%;">
+            <button class="quiz-btn" style="text-align:center; min-width:60px;" onclick="checkStress(1, this)">1</button>
+            <button class="quiz-btn" style="text-align:center; min-width:60px;" onclick="checkStress(2, this)">2</button>
+            <button class="quiz-btn" style="text-align:center; min-width:60px;" onclick="checkStress(3, this)">3</button>
+            <button class="quiz-btn" style="text-align:center; min-width:60px;" onclick="checkStress(4, this)">4</button>
+            <button class="quiz-btn" style="text-align:center; min-width:60px;" onclick="checkStress(5, this)">5</button>
+          </div>
+        </div>
+
+        <div id="practiceGlobalBanner" class="result-banner" style="margin:20px auto;"></div>
+        <div class="action-row" id="practiceNextRow" style="display:none;">
+          <button onclick="forceNextQuestion()" class="action-btn">Bỏ qua / Câu tiếp theo ➡️</button>
+        </div>
+      </div>
+
+      <div id="subView-test" class="view-section">
+        <div style="background:var(--bg-card); padding:24px; border-radius:16px; border:1px solid var(--border-color); display:flex; justify-content:between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <p style="font-weight:600;">Hệ thống kiểm tra toàn diện 70 câu ngẫu nhiên</p>
+            <p style="font-size:0.85em; color:var(--text-muted);">Bao gồm câu hỏi đa chiều để tính điểm chính xác năng lực học thuật.</p>
+          </div>
+          <button onclick="startNewTest()" class="action-btn" style="margin-left:auto; background:var(--primary);">🔄 Làm đề mới</button>
+        </div>
+
+        <div id="testArea" style="display:none;">
+          <table class="test-table">
+            <thead>
+              <tr>
+                <th style="width:6%;">STT</th>
+                <th style="width:30%;">Câu hỏi gợi ý</th>
+                <th style="width:30%;">Nhập đáp án nghĩa</th>
+                <th style="width:20%;">Từ loại (POS)</th>
+                <th style="width:14%;">Trọng âm</th>
+              </tr>
+            </thead>
+            <tbody id="testTableBody"></tbody>
+          </table>
+
+          <div style="text-align:center; margin-top:32px; margin-bottom:50px;">
+            <button onclick="submitTest()" class="action-btn" style="background:var(--success); padding:16px 40px; font-size:1.05em; box-shadow:0 4px 12px rgba(16,185,129,0.2);">💯 NỘP BÀI KIỂM TRA</button>
+            <p id="testScoreResult" style="font-size:1.4em; font-weight:700; margin-top:24px;"></p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // DỮ LIỆU GỐC 138 TỪ
+    const thongTinTuVung = `
+Mandated=Bắt buộc (theo sắc lệnh, luật định)=adj=/ˈmæn.deɪ.tɪd/
+Montessori=Phương pháp giáo dục Montessori=noun=/ˌmɒn.təˈsɔː.ri/
+Nineteenth=Thứ mười chín=adj=/ˌnaɪnˈtiːnθ/
+Outback=Vùng nội địa hẻo lánh (Úc)=noun=/ˈaʊt.bæk/
+Assess=Đánh giá, ước định=verb=/əˈses/
+Constructive=Có tính xây dựng=adj=/kənˈstrʌk.tɪv/
+Curriculum=Chương trình giảng dạy=noun=/kəˈrɪk.jə.ləm/
+Dedicate=Cống hiến, tận tụy=verb=/ˈded.ɪ.keɪt/
+Discipline=Kỷ luật / Rèn luyện kỷ luật=noun=/ˈdɪs.ə.plɪn/
+Enriched=Được làm phong phú, nâng cao chất lượng=adj=/ɪnˈrɪtʃt/
+Extraordinary=Phi thường, đặc biệt, lạ thường=adj=/ɪkˈstrɔː.dɪn.er.i/
+Gifted=Có năng khiếu, tài năng thiên bẩm=adj=/ˈgɪf.tɪd/
+Inquisitiveness=Tính tò mò, ham học hỏi=noun=/ɪnˈkwɪz.ɪ.tɪv.nəs/
+Interpretation=Sự giải thích, sự diễn giải / phiên dịch=noun=/ɪnˌtɜː.prəˈteɪ.ʃən/
+Moderately=Một cách vừa phải, có mức độ=adv=/ˈmɒd.ər.ət.li/
+Peer=Bạn đồng lứa, người cùng địa vị=noun=/pɪər/
+Profoundly=Một cách sâu sắc, hết sức=adv=/prəˈfaʊnd.li/
+Recognize=Nhận ra, công nhận=verb=/ˈrek.əg.naɪz/
+Remedial=Mang tính khắc phục, phụ đạo=adj=/rɪˈmiː.di.əl/
+Simultaneous=Đồng thời, cùng một lúc=adj=/ˌsɪm.əlˈteɪ.ni.əs/
+Sophisticated=Tinh vi, phức tạp, sành điệu=adj=/səˈfɪs.tɪ.keɪ.tɪd/
+Transfer=Chuyển, sự di chuyển, bàn giao=verb=/trænsˈfɜːr/
+Turn Into=Biến thành, trở thành=phrasal verb=/ˈtɜːn ˌɪn.tuː/
+Withdrawal=Sự rút lui, sự rút tiền, sự thu hồi=noun=/wɪðˈdrɔː.əl/
+Assessed=Được đánh giá, được ước định=adj=/əˈsest/
+Creativity=Sức sáng tạo, tính sáng tạo=noun=/ˌkriː.eɪˈtɪv.ə.ti/
+Intelligence=Sự thông minh, trí thông minh=noun=/ɪnˈtel.ɪ.dʒəns/
+Accelerated=Được tăng tốc, cấp tốc=adj=/əkˈsel.ə.reɪ.tɪd/
+Leadership=Khả năng lãnh đạo, ban lãnh đạo=noun=/ˈliː.dəʃɪp/
+Usage=Cách sử dụng, sự dùng, phong tục=noun=/ˈjuː.sɪdʒ/
+Conceptual=Thuộc khái niệm, dựa trên khái niệm=adj=/kənˈsep.tʃu.əl/
+Doctoral=Thuộc tiến sĩ=adj=/ˈdɒk.tər.əl/
+Giftedness=Năng khiếu, tài năng thiên bẩm=noun=/ˈgɪf.tɪd.nəs/
+Grouped=Được phân nhóm, gộp nhóm=adj=/gruːpt/
+Socioeconomic=Thuộc kinh tế - xã hội=adj=/ˌsəʊ.si.oʊ.ek.əˈnɒm.ɪk/
+Aviation=Ngành hàng không, sự phi hành=noun=/ˌeɪ.viˈeɪ.ʃən/
+Blade=Lưỡi (dao), cánh (quạt, chong chóng, máy bay)=noun=/bleɪd/
+Coarse=Thô ráp, sần sùi, kém chất lượng=adj=/kɔːrs/
+Confer=Hội ý, bàn bạc / Phong tặng, ban cho=verb=/kənˈfɜːr/
+Cruise=Du ngoạn bằng tàu thủy / Chạy ở tốc độ ổn định=verb=/kruːz/
+Curiosity=Sự tò mò, tính hiếu kỳ, vật kỳ lạ=noun=/ˌkjʊə.riˈɒs.ə.ti/
+Design=Thiết kế, bản thiết kế, đề án=noun=/dɪˈzaɪn/
+Enthusiast=Người nhiệt huyết, người đam mê=noun=/ɪnˈθjuː.zi.æst/
+Handle=Xử lý, quán xuyến / Tay cầm, cán=verb=/ˈhæn.dl/
+Inflexibility=Tính cứng nhắc, không linh hoạt=noun=/ˌIn.flek.səˈbɪl.ə.ti/
+Isolation=Sự cô lập, sự cách ly=noun=/ˌaɪ.səˈleɪ.ʃən/
+Pitch=Độ cao (âm thanh), độ dốc / Sân cỏ=noun=/pɪtʃ/
+Prolonged=Kéo dài, triền miên=adj=/prəˈlɒŋd/
+Propeller=Cánh quạt, chân vịt (tàu thủy, máy bay)=noun=/prəˈpel.ər/
+Reliably=Một cách đáng tin cậy, chắc chắn=adv=/rɪˈlaɪ.ə.bli/
+Revolutionize=Cách mạng hóa=verb=/ˌrev.əˈluː.ʃən.aɪz/
+Rotation=Sự quay tròn, sự luân phiên=noun=/rəʊˈteɪ.ʃən/
+Sustained=Được duy trì liên tục, bền vững=adj=/səˈstaɪnd/
+Turbulence=Sự nhiễu loạn, sự biến động=noun=/ˈtɜː.bjə.ləns/
+Variable=Biến số / Có thể thay đổi, biến đổi=adj=/ˈveə.ri.ə.bəl/
+Bulb=Bóng đèn tròn, củ (hành, tỏi)=noun=/bʌlb/
+Commercial=Thuộc thương mại, mang tính thương mại=adj=/kəˈmɜː.ʃəl/
+Critical=Chỉ trích, phê phán / Quan trọng, nguy kịch=adj=/ˈkrɪt.ɪ.kəl/
+Determined=Quyết tâm, kiên định, đã được xác định=adj=/dɪˈtɜː.mɪnd/
+Device=Thiết bị, dụng cụ, máy móc=noun=/dɪˈzaɪs/
+Enclosed=Được đính kèm, được bao quanh, khép kín=adj=/ɪnˈkləʊzd/
+Inspiration=Nguồn cảm hứng, sự truyền cảm hứng=noun=/ˌɪn.spəˈreɪ.ʃən/
+Inventor=Nhà phát minh, người sáng chế=noun=/ˈgɪn.ven.tər/
+Nevertheless=Tuy nhiên, tuy thế, dẫu vậy=adv=/ˌnev.ə.ðəˈles/
+Obtained=Đạt được, thu được, giành được=verb=/əbˈteɪnd/
+Oxygen=Khí ô-xy=noun=/ˈɒk.sɪ.dʒən/
+Recalled=Được gợi lại, nhớ lại / Được thu hồi (hàng hóa)=verb=/rɪˈkۆld/
+Statement=Sự tuyên bố, lời phát biểu / Bản sao kê=noun=/ˈsteɪt.mənt/
+Successfully=Một cách thành công, mỹ mãn=adv=/səkˈses.fəli/
+Understandable=Có thể hiểu được, có thể thông cảm=adj=/ˌʌn.dəˈstæn.də.bəl/
+Valid=Có hiệu lực, hợp lệ / Có cơ sở, vững chắc=adj=/ˈvæl.ɪd/
+Version=Phiên bản, kiểu, bài dịch=noun=/ˈvɜː.ʃən/
+Wire=Dây kim loại, dây điện / Đan lưới thép=noun=/waɪər/
+Genius=Thiên tài, người thông minh xuất chúng=noun=/ˈgʒiː.ni.əs/
+Settlement=Sự giải quyết, sự thỏa hiệp / Vùng định cư=noun=/ˈset.l.mənt/
+Sued=Bị kiện, đã đâm đơn kiện (quá khứ của sue)=verb=/suːd/
+Backing=Sự hỗ trợ, sự ủng hộ (tài chính hoặc tinh thần)=noun=/ˈbæk.ɪŋ/
+Glow=Ánh sáng rực rỡ, sự phát sáng / Phát sáng, rực rỡ=verb=/gڵəʊ/
+Glowed=Đã phát sáng, đã rực cháy (quá khứ của glow)=verb=/gڵəʊd/
+Refine=Tinh chế, lọc dầu / Cải tiến, trau chuốt=verb=/rɪˈfaɪn/
+Viable=Có khả thi, có thể làm được / Có thể sống sót=adj=/ˈvaɪ.ə.bəl/
+Carbonized=Bị cacbon hóa, bị biến thành than=adj=/ˈkɑː.bə.naɪzd/
+Clamped=Được kẹp chặt, giữ chặt lại=adj=/klæmpt/
+Commercially=Về mặt thương mại, trên thị trường=adv=/kəˈmɜː.ʃəli/
+Davy=Tên riêng (Humphry Davy)=proper noun=/ˈdeɪ.vi/
+Electrode=Điện cực=noun=/ɪˈlek.trəʊd/
+Entrepreneurs=Các nhà doanh nghiệp, nhà khởi nghiệp=noun=/ˌɒn.trə.prəˈnɜːrz/
+Evans=Tên riêng (Evans)=proper noun=/ˈev.ənz/
+Filament=Dây tóc (bóng đèn), sợi nhỏ=noun=/ˈfɪl.ə.mənt/
+Filed=Đã nộp (đơn), được lưu trữ=verb=/faɪld/
+Global=Toàn cầu=adj=/ˈgloʊ.bəl/
+Incandescent=Sáng sợi đốt, nóng sáng, chói lọi=adj=/ˌɪn.kænˈdes.ənt/
+Infringement=Sự vi phạm (bản quyền, luật pháp, quyền lợi)=noun=/ɪnˈfrındʒ.mənt/
+Invalid=Không có hiệu lực / Người tàn phế=adj=/ɪnˈvæl.ɪd/
+Cable=Dây cáp (điện, viễn thông...)=noun=/ˈkeɪ.bəl/
+Catastrophic=Thảm khốc, thê thảm, mang tính tai ương=adj=/ˌkæt̬.əˈstrɒf.ɪk/
+Disparate=Khác hẳn nhau, hoàn toàn khác biệt=adj=/ˈdɪs.pə.rət/
+Flaw=Thiếu sót, sai lầm, vết nứt=noun=/flɔː/
+Indispensable=Không thể thiếu được, thiết yếu=adj=/ˌɪn.dɪˈspen.sə.bəl/
+Inexplicably=Một cách khó hiểu, không thể giải thích được=adv=/ˌɪn.ɪkˈsplɪk.ə.bli/
+Inquiry=Cuộc điều tra, sự thẩm vấn, câu hỏi tra cứu=noun=/ɪnˈkwaɪə.ri/
+Insulation=Vật liệu cách điện/cách nhiệt, sự cô lập=noun=/ˌɪn.sjəˈleɪ.ʃən/
+Perseverance=Tính kiên trì, sự bền bỉ=noun=/ˌpɜː.sɪˈvɪə.rəns/
+Rally=Tập hợp lại / Đại hội / Sự phục hồi=noun=/ˈræl.i/
+Requisite=Điều kiện tiên quyết / Cần thiết, thiết yếu=adj=/ˈrek.wɪ.zɪt/
+Set Out=Khởi hành / Đặt ra mục tiêu, vạch ra kế hoạch=phrasal verb=/ˈset ˌaʊt/
+Snap=Bẻ gãy răng rắc, chụp ảnh nhanh, tiếng tách tách=verb=/snæp/
+Tow=Kéo, dắt (tàu, xe, phương tiện hỏng hụt)=verb=/toʊ/
+Transmit=Truyền, phát (tín hiệu, chương trình, bệnh tật)=verb=/trænzˈmɪt/
+Triumph=Chiến thắng lớn, sự thành công rực rỡ=noun=/ˈtraɪ.əmf/
+Utterly=Hoàn toàn, toàn bộ (thường đi với nghĩa tiêu cực)=adv=/ˈʌt̬.ɚ.li/
+Vilified=Bị gièm pha, bị nói xấu, bôi nhọ=verb=/ˈvɪl.ɪ.faɪd/
+Voltage=Điện áp, hiệu điện thế=noun=/ˈvoʊl.tɪdʒ/
+Code=Mã, mật mã, bộ luật, quy tắc ứng xử=noun=/koʊd/
+Copper=Đồng đỏ, vật làm bằng đồng=noun=/ˈkɒp.ər/
+Enthusiasm=Sự nhiệt huyết, sự hăng hái, lòng đam mê=noun=/ɪnˈθjuː.zi.æz.əm/
+Expectation=Sự mong đợi, kỳ vọng, dự tính=noun=/ˌek.spekˈteɪ.ʃən/
+Fading=Sự mờ dần, phai màu, yếu dần=noun=/ˈfeɪ.dɪŋ/
+Lord=Chúa, huân tước, ngài, quý tộc=noun=/lɔːrd/
+Navies=Các lực lượng hải quân (số nhiều của navy)=noun=/ˈneɪ.viz/
+Technical=Thuộc về kỹ thuật, chuyên môn=adj=/ˈtek.nɪ.kəl/
+Technological=Thuộc về công nghệ=adj=/ˌtek.nəˈlɒdʒ.ɪ.kəl/
+Underwater=Dưới mặt nước, ở dưới nước=adj=/ˌʌn.dəˈwɔː.tər/
+Civil=Thuộc công dân, dân sự, lịch sự=adj=/ˈsɪv.əl/
+Flaws=Những thiếu sót, vết nứt, khuyết điểm (số nhiều)=noun=/flۆz/
+Transmitted=Đã truyền phát, phát tín hiệu (quá khứ/phân từ)=verb=/trænzˈmɪt.ɪd/
+Unqualified=Không đủ trình độ, không có bằng cấp chuyên môn=adj=/ʌnˈkwɒl.ɪ.faɪd/
+Mounted=Được gắn vào, đóng khung / Cưỡi ngựa=adj=/ˈmaʊn.tɪd/
+Repeated=Được lặp đi lặp lại nhiều lần=adj=/rɪˈpiː.tɪd/
+Snapped=Đã bẻ gãy phát một, gãy răng rắc / Chụp nhanh=verb=/snæpt/
+Transmission=Sự truyền tải, phát tín hiệu / Hộp số (ô tô)=noun=/trænzˈmɪʃ.ən/
+Venture=Việc mạo hiểm, dự án liên doanh / Mạo hiểm=noun=/ˈven.tʃər/
+Culmination=Đỉnh cao, cực điểm, kết quả cuối cùng=noun=/ˌkʌl.mɪˈneɪ.ʃən/
+Galvanometer=Điện kế (dụng cụ đo cường độ dòng điện nhỏ)=noun=/ˌgæl.vəˈnɒm.ɪ.tər/
+Halted=Bị dừng lại, tạm dừng (quá khứ/phân từ)=verb=/ˈhɔːl.tɪd/
+Equality=Sự bình đẳng, tính ngang bằng=noun=/ɪˈkwɒl.ə.ti/
+Frustration=Sự thất失望, nản lòng, tâm trạng bực dọc=noun=/frʌsˈtreɪ.ʃən/
+Funding=Sự cấp vốn, nguồn tài trợ, quỹ tài chính=noun=/ˈfʌn.dɪŋ/
+Guidance=Sự hướng dẫn, sự chỉ dẫn=noun=/ˈgaɪ.dəns/
+Inordinate=Quá mức, thất thường, quá chừng=adj=/ɪnˈɔː.dɪ.nət/
+`;
+
+    let allWordsRaw = [];
+    let words = []; // Danh sách từ thuộc Pack hiện tại
+    let practiceFilteredPool = []; // Danh sách từ thực tế dùng cho Practice sau khi lọc
+    let selectedCustomWords = new Set(); // Lưu trữ các từ tiếng Anh được tick chọn ngẫu nhiên
+
+    let indexes = { flashcard: 0, fillgap: 0, pos: 0, stress: 0 };
+    let currentWords = { flashcard: null, fillgap: null, pos: null, stress: null };
+    
+    let practiceSessionCorrectCount = 0; 
+
+    let randomMode = false;
+    let currentPracticeTab = 'flashcard';
+    let currentStudySubTab = 'learn';
+    let autoNextTimeout = null;
+    let currentUser = null;
+    let currentPackIndex = 0;
+
+    let smWordsPool = [];
+    let smRotationQueue = [];
+    let smQueueIndex = 0;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const lines = thongTinTuVung.split(/\r?\n/).filter(l => l.trim() !== "");
+      allWordsRaw = lines.map(line => {
+        const parts = line.split("=").map(p => p.trim());
+        if (parts.length >= 4) {
+          return { en: parts[0], vi: parts[1], pos: parts[2], stress: parts[3] };
+        }
+        return null;
+      }).filter(Boolean);
+    });
+
+    function register() {
+      const u = document.getElementById("authUsername").value.trim();
+      const p = document.getElementById("authPassword").value.trim();
+      if(!u || !p) { alert("Điền đầy đủ thông tin!"); return; }
+      let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+      if(users[u]) { alert("Tài khoản đã tồn tại!"); return; }
+      users[u] = { password: p, progress: {} };
+      localStorage.setItem("vocab_users", JSON.stringify(users));
+      alert("Đăng ký thành công!");
+    }
+
+    function login() {
+      const u = document.getElementById("authUsername").value.trim();
+      const p = document.getElementById("authPassword").value.trim();
+      let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+      if(!users[u] || users[u].password !== p) { alert("Sai thông tin đăng nhập!"); return; }
+      
+      currentUser = u;
+      document.getElementById("usernameDisplay").innerText = "User: " + u;
+      document.getElementById("authSection").style.display = "none";
+      document.getElementById("appContainer").style.display = "flex";
+      
+      setupPacks();
+    }
+
+    function logout() {
+      currentUser = null; words = [];
+      document.getElementById("authSection").style.display = "flex";
+      document.getElementById("appContainer").style.display = "none";
+    }
+
+    function setupPacks() {
+      const selectEl = document.getElementById("packSelect");
+      selectEl.innerHTML = "";
+      const packSize = 140;
+      const totalPacks = Math.ceil(allWordsRaw.length / packSize);
+      for(let i = 0; i < totalPacks; i++) {
+        const start = i * packSize + 1;
+        const end = Math.min((i + 1) * packSize, allWordsRaw.length);
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.innerText = `Part ${9 + i} (Từ ${start} - ${end})`;
+        selectEl.appendChild(opt);
+      }
+      loadActivePack();
+    }
+
+    function changePack() {
+      currentPackIndex = parseInt(document.getElementById("packSelect").value);
+      loadActivePack();
+    }
+
+    function loadActivePack() {
+      const packSize = 140;
+      words = allWordsRaw.slice(currentPackIndex * packSize, (currentPackIndex + 1) * packSize);
+      document.getElementById("fileStatus").innerText = `Essential Words for the Ielts B2/C1 - Part ${9 + currentPackIndex}`;
+      
+      practiceSessionCorrectCount = 0; 
+      Object.keys(indexes).forEach(k => indexes[k] = 0);
+      selectedCustomWords.clear(); // Xóa dữ liệu chọn thủ công cũ của pack trước
+      
+      renderCustomWordPickerGrid();
+      reloadPracticeFilter();
+      switchStudySubTab(currentStudySubTab);
+    }
+
+    // Tải danh sách checkbox từ để người dùng chủ động tích chọn
+    function renderCustomWordPickerGrid() {
+      const grid = document.getElementById("customWordPickerGrid");
+      grid.innerHTML = "";
+      words.forEach(w => {
+        const label = document.createElement("label");
+        label.className = "word-picker-item";
+        
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.value = w.en;
+        chk.checked = selectedCustomWords.has(w.en);
+        chk.onchange = (e) => {
+          if(e.target.checked) selectedCustomWords.add(w.en);
+          else selectedCustomWords.delete(w.en);
+          
+          // Nếu đang bật chế độ custom, tự làm mới bộ lọc ngay lập tức khi tick thay đổi
+          if(document.getElementById("practiceFilterSelect").value === 'custom') {
+            applyPracticeFiltering();
+          }
+        };
+        
+        label.appendChild(chk);
+        label.appendChild(document.createTextNode(` ${w.en} (${w.vi.substring(0,15)}...)`));
+        grid.appendChild(label);
+      });
+    }
+
+    function toggleSelectAllCustomWords(status) {
+      selectedCustomWords.clear();
+      if(status) {
+        words.forEach(w => selectedCustomWords.add(w.en));
+      }
+      document.querySelectorAll("#customWordPickerGrid input").forEach(chk => chk.checked = status);
+      if(document.getElementById("practiceFilterSelect").value === 'custom') {
+        applyPracticeFiltering();
+      }
+    }
+
+    // Cập nhật thanh hiển thị tiến độ tùy biến theo mục đang chọn
+    function updateProgressUI() {
+      if (!currentUser || words.length === 0) return;
+
+      if (currentStudySubTab === 'learn') {
+        document.getElementById("progressTitleLabel").innerText = "TIẾN ĐỘ THUỘC TỪ (STUDY PROGRESS)";
+        let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+        let userProgress = users[currentUser].progress || {};
+        let masteredCount = 0;
+        words.forEach(w => {
+          if (userProgress["pack_" + currentPackIndex + "_" + w.en.toLowerCase()]) masteredCount++;
+        });
+        const totalInPack = words.length;
+        const percentage = Math.round((masteredCount / totalInPack) * 100) || 0;
+        document.getElementById("myProgressBar").style.width = percentage + "%";
+        document.getElementById("myProgressBar").style.background = "var(--success)";
+        document.getElementById("progressPercent").innerText = `${masteredCount}/${totalInPack} từ (${percentage}%)`;
+      } 
+      else if (currentStudySubTab === 'practice') {
+        document.getElementById("progressTitleLabel").innerText = "SỐ CÂU ĐÚNG PHIÊN LUYỆN TẬP (PRACTICE SESSION)";
+        const maxPool = practiceFilteredPool.length || 1;
+        const percentage = Math.min(100, Math.round((practiceSessionCorrectCount / maxPool) * 100));
+        document.getElementById("myProgressBar").style.width = percentage + "%";
+        document.getElementById("myProgressBar").style.background = "var(--primary)";
+        document.getElementById("progressPercent").innerText = `${practiceSessionCorrectCount} câu đúng`;
+      }
+      else {
+        document.getElementById("progressTitleLabel").innerText = "HỆ THỐNG ĐÁNH GIÁ NĂNG LỰC";
+        document.getElementById("myProgressBar").style.width = "100%";
+        document.getElementById("myProgressBar").style.background = "var(--text-muted)";
+        document.getElementById("progressPercent").innerText = "Ready";
+      }
+    }
+
+    // Cơ chế reset độc lập cho từng loại tiến độ
+    function triggerResetProgress() {
+      if (!currentUser) return;
+      
+      if (currentStudySubTab === 'learn') {
+        if (confirm("Bạn có chắc chắn muốn xóa toàn bộ từ đã thuộc của bộ này bên mục STUDY không?")) {
+          let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+          words.forEach(w => {
+            delete users[currentUser].progress["pack_" + currentPackIndex + "_" + w.en.toLowerCase()];
+          });
+          localStorage.setItem("vocab_users", JSON.stringify(users));
+          alert("Đã reset tiến độ Study.");
+          updateProgressUI();
+          startLearnFlowAuto();
+        }
+      } 
+      else if (currentStudySubTab === 'practice') {
+        practiceSessionCorrectCount = 0;
+        Object.keys(indexes).forEach(k => indexes[k] = 0);
+        alert("Đã xóa bộ đếm phiên luyện tập hiện tại về 0.");
+        updateProgressUI();
+        switchPracticeTab(currentPracticeTab);
+      } else {
+        alert("Mục này không có tiến độ lưu trữ.");
+      }
+    }
+
+    function saveWordMastered(wordObj) {
+      if (!currentUser) return;
+      let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+      const progressKey = "pack_" + currentPackIndex + "_" + wordObj.en.toLowerCase();
+      users[currentUser].progress[progressKey] = true;
+      localStorage.setItem("vocab_users", JSON.stringify(users));
+      updateProgressUI();
+    }
+
+    // TÍNH NĂNG CHỌN BỘ TỪ ĐỂ LUYỆN TẬP (PRACTICE OPTION SELECTOR)
+    function reloadPracticeFilter() {
+      const mode = document.getElementById("practiceFilterSelect").value;
+      
+      // Hiển thị/Ẩn vùng chọn từ tùy chỉnh thủ công
+      if(mode === 'custom') {
+        document.getElementById("customWordPickerZone").style.display = "block";
+      } else {
+        document.getElementById("customWordPickerZone").style.display = "none";
+      }
+      
+      applyPracticeFiltering();
+    }
+
+    // Tách phần lọc logic thực tế ra một hàm riêng để dễ cập nhật real-time
+    function applyPracticeFiltering() {
+      const mode = document.getElementById("practiceFilterSelect").value;
+      if (mode === 'all') {
+        practiceFilteredPool = [...words];
+      } else if (mode === 'unlearned') {
+        let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+        let userProgress = users[currentUser].progress || {};
+        practiceFilteredPool = words.filter(w => !userProgress["pack_" + currentPackIndex + "_" + w.en.toLowerCase()]);
+        
+        if (practiceFilteredPool.length === 0) {
+          alert("Tuyệt vời! Bạn đã thuộc hết từ trong Pack này. Hệ thống tự động chuyển về chế độ luyện tập tất cả.");
+          document.getElementById("practiceFilterSelect").value = 'all';
+          document.getElementById("customWordPickerZone").style.display = "none";
+          practiceFilteredPool = [...words];
+        }
+      } else if (mode === 'custom') {
+        practiceFilteredPool = words.filter(w => selectedCustomWords.has(w.en));
+      }
+      
+      Object.keys(indexes).forEach(k => indexes[k] = 0);
+      if (currentStudySubTab === 'practice') {
+        switchPracticeTab(currentPracticeTab);
+      }
+    }
+
+    function switchStudySubTab(subTabName) {
+      currentStudySubTab = subTabName;
+      clearTimeout(autoNextTimeout);
+      document.getElementById("practiceNextRow").style.display = "none";
+      document.getElementById("practiceGlobalBanner").style.display = "none";
+
+      document.getElementById("navLearn").classList.toggle("active-sub", subTabName === 'learn');
+      document.getElementById("navPractice").classList.toggle("active-sub", subTabName === 'practice');
+      document.getElementById("navTest").classList.toggle("active-sub", subTabName === 'test');
+
+      document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active-view"));
+      document.getElementById(`subView-${subTabName}`).classList.add("active-view");
+
+      document.getElementById("mainTitleView").innerText = subTabName === 'learn' ? "Learn Mode" : (subTabName === 'practice' ? "Practice Mode" : "Test Mode Evaluation");
+
+      updateProgressUI();
+
+      if(subTabName === 'learn') startLearnFlowAuto();
+      if(subTabName === 'practice') { reloadPracticeFilter(); switchPracticeTab(currentPracticeTab); }
+      if(subTabName === 'test') startNewTest();
+    }
+
+    // STUDY / LEARN FLOW
+    function startLearnFlowAuto() {
+      if(!currentUser || words.length === 0) return;
+      let users = JSON.parse(localStorage.getItem("vocab_users") || "{}");
+      let userProgress = users[currentUser].progress || {};
+      
+      let startIdx = 0;
+      for(let i = 0; i < words.length; i++) {
+        if(!userProgress["pack_" + currentPackIndex + "_" + words[i].en.toLowerCase()]) { startIdx = i; break; }
+      }
+      
+      smWordsPool = words.slice(startIdx, startIdx + 5);
+      if(smWordsPool.length === 0) smWordsPool = words.slice(Math.max(0, words.length - 5), words.length);
+
+      smRotationQueue = [];
+      if(smWordsPool[0]) smRotationQueue.push({ type: 'view', word: smWordsPool[0] });
+      if(smWordsPool[1]) smRotationQueue.push({ type: 'view', word: smWordsPool[1] });
+      if(smWordsPool[0]) smRotationQueue.push({ type: 'quiz', word: smWordsPool[0] });
+      if(smWordsPool[1]) smRotationQueue.push({ type: 'quiz', word: smWordsPool[1] });
+      if(smWordsPool[2]) { smRotationQueue.push({ type: 'view', word: smWordsPool[2] }); smRotationQueue.push({ type: 'quiz', word: smWordsPool[2] }); }
+      if(smWordsPool[3]) smRotationQueue.push({ type: 'view', word: smWordsPool[3] });
+      if(smWordsPool[4]) smRotationQueue.push({ type: 'view', word: smWordsPool[4] });
+      smWordsPool.forEach(w => smRotationQueue.push({ type: 'quiz', word: w }));
+
+      smQueueIndex = 0;
+      smExecuteStep();
+    }
+
+    function smExecuteStep() {
+      document.getElementById("smSubViewCard").style.display = "none";
+      document.getElementById("smSubViewQuiz").style.display = "none";
+      document.getElementById("smBannerResult").style.display = "none";
+      document.getElementById("smActionNext").style.display = "none";
+
+      if(smQueueIndex >= smRotationQueue.length) {
+        smWordsPool.forEach(w => saveWordMastered(w));
+        alert("🎉 Hoàn thành chu trình 5 từ học mới!");
+        startLearnFlowAuto();
+        return;
+      }
+
+      let task = smRotationQueue[smQueueIndex];
+      if(task.type === 'view') {
+        document.getElementById("smStepIndicator").innerText = "GHI NHỚ MẶT CHỮ";
+        document.getElementById("smWord").innerText = task.word.en;
+        document.getElementById("smIpa").innerText = `[${task.word.pos.toUpperCase()}] • ${task.word.stress}`;
+        document.getElementById("smMeaning").innerText = task.word.vi;
+        document.getElementById("smSubViewCard").style.display = "block";
+        document.getElementById("smActionNext").style.display = "inline-block";
+      } else {
+        document.getElementById("smStepIndicator").innerText = "KIỂM TRA ĐÁNH GIÁ NHANH";
+        document.getElementById("smQuizQuestion").innerText = task.word.en;
+        
+        let opts = [task.word.vi];
+        while(opts.length < Math.min(4, words.length)) {
+          let r = words[Math.floor(Math.random() * words.length)].vi;
+          if(!opts.includes(r)) opts.push(r);
+        }
+        opts.sort(() => Math.random() - 0.5);
+
+        const grid = document.getElementById("smQuizOptions");
+        grid.innerHTML = "";
+        opts.forEach(o => {
+          const btn = document.createElement("button");
+          btn.className = "quiz-btn";
+          btn.innerText = o;
+          btn.onclick = () => {
+            document.querySelectorAll("#smQuizOptions .quiz-btn").forEach(b => b.disabled = true);
+            if(o === task.word.vi) {
+              btn.classList.add("btn-correct");
+              setTimeout(() => { smQueueIndex++; smExecuteStep(); }, 600);
+            } else {
+              btn.classList.add("btn-wrong");
+              document.getElementById("smBannerResult").className = "result-banner wrong";
+              document.getElementById("smBannerResult").innerText = `Đáp án đúng: ${task.word.vi}`;
+              smRotationQueue.splice(smQueueIndex + 1, 0, { type: 'view', word: task.word }, { type: 'quiz', word: task.word });
+              document.getElementById("smActionNext").style.display = "inline-block";
+            }
+          };
+          grid.appendChild(btn);
+        });
+        document.getElementById("smSubViewQuiz").style.display = "block";
+      }
+    }
+
+    function smNextRotation() {
+      smQueueIndex++;
+      smExecuteStep();
+    }
+
+    // PRACTICE LOGIC & INTERACTION
+    function switchPracticeTab(tName) {
+      clearTimeout(autoNextTimeout);
+      currentPracticeTab = tName;
+      document.getElementById("practiceNextRow").style.display = "none";
+      document.getElementById("practiceGlobalBanner").style.display = "none";
+
+      document.getElementById("pTabFlash").classList.toggle("active", tName === 'flashcard');
+      document.getElementById("pTabFill").classList.toggle("active", tName === 'fillgap');
+      document.getElementById("pTabPos").classList.toggle("active", tName === 'pos');
+      document.getElementById("pTabStress").classList.toggle("active", tName === 'stress');
+
+      document.getElementById("box-flashcard").style.display = tName === 'flashcard' ? "flex" : "none";
+      document.getElementById("box-fillgap").style.display = tName === 'fillgap' ? "flex" : "none";
+      document.getElementById("box-pos").style.display = tName === 'pos' ? "flex" : "none";
+      document.getElementById("box-stress").style.display = tName === 'stress' ? "flex" : "none";
+
+      if(practiceFilteredPool.length > 0) {
+        if(tName === 'flashcard') loadFlashcard();
+        if(tName === 'fillgap') loadGap();
+        if(tName === 'pos') loadPos();
+        if(tName === 'stress') loadStress();
+      } else {
+        document.getElementById("flashQuestion").innerText = "Chưa có từ nào phù hợp/được tích chọn.";
+        document.getElementById("flashOptions").innerHTML = "";
+        document.getElementById("gapQuestion").innerText = "Chưa có từ nào phù hợp/được tích chọn.";
+        document.getElementById("gapInput").disabled = true;
+        document.getElementById("posWord").innerText = "Chưa chọn từ";
+        document.getElementById("stressWord").innerText = "Chưa chọn từ";
+      }
+    }
+
+    function getWordForTab(tabName) {
+      if (randomMode) return practiceFilteredPool[Math.floor(Math.random() * practiceFilteredPool.length)];
+      return practiceFilteredPool[indexes[tabName] % practiceFilteredPool.length];
+    }
+
+    function triggerAutoPracticeNext() {
+      practiceSessionCorrectCount++;
+      updateProgressUI();
+      clearTimeout(autoNextTimeout);
+      autoNextTimeout = setTimeout(() => { forceNextQuestion(); }, 1000);
+    }
+
+    function forceNextQuestion() {
+      if(!randomMode && practiceFilteredPool.length > 0) indexes[currentPracticeTab]++;
+      switchPracticeTab(currentPracticeTab);
+    }
+
+    function loadFlashcard() {
+      let q = getWordForTab('flashcard'); currentWords.flashcard = q;
+      document.getElementById("flashQuestion").innerText = q.en;
+      let opts = [q.vi];
+      while(opts.length < Math.min(4, words.length)) {
+        let r = words[Math.floor(Math.random() * words.length)].vi;
+        if(!opts.includes(r)) opts.push(r);
+      }
+      opts.sort(() => Math.random() - 0.5);
+      const div = document.getElementById("flashOptions"); div.innerHTML = "";
+      opts.forEach(o => {
+        const b = document.createElement("button"); b.className = "quiz-btn"; b.innerText = o;
+        b.onclick = () => {
+          document.querySelectorAll("#flashOptions .quiz-btn").forEach(btn => btn.disabled = true);
+          if(o === q.vi) { b.classList.add("btn-correct"); triggerAutoPracticeNext(); }
+          else { b.classList.add("btn-wrong"); showPracticeBanner(false, `Đáp án đúng: ${q.vi}`); }
+        };
+        div.appendChild(b);
+      });
+    }
+
+    function loadGap() {
+      let q = getWordForTab('fillgap'); currentWords.fillgap = q;
+      document.getElementById("gapQuestion").innerText = q.vi;
+      const inp = document.getElementById("gapInput"); inp.value = ""; inp.disabled = false; inp.focus();
+    }
+
+    document.getElementById("gapInput").addEventListener("input", function() {
+      let q = currentWords.fillgap; if(!q) return;
+      if(this.value.trim().toLowerCase() === q.en.toLowerCase()) {
+        this.disabled = true; showPracticeBanner(true, "Chính xác!"); triggerAutoPracticeNext();
+      }
+    });
+
+    function suggestLetter() {
+      const inp = document.getElementById("gapInput"); if(inp.disabled) return;
+      let target = currentWords.fillgap.en;
+      if(!target.toLowerCase().startsWith(inp.value.toLowerCase())) inp.value = target[0];
+      else if(inp.value.length < target.length) inp.value = inp.value + target[inp.value.length];
+      inp.dispatchEvent(new Event('input')); inp.focus();
+    }
+
+    function loadPos() {
+      let q = getWordForTab('pos'); currentWords.pos = q;
+      document.getElementById("posWord").innerText = q.en;
+      document.querySelectorAll("#posOptions .quiz-btn").forEach(b => { b.className = "quiz-btn"; b.disabled = false; });
+    }
+
+    function checkPos(selected, btn) {
+      let q = currentWords.pos; let correct = q.pos.toLowerCase();
+      let match = (selected === correct) || (selected=='adjective' && correct=='adj') || (selected=='adverb' && correct=='adv');
+      document.querySelectorAll("#posOptions .quiz-btn").forEach(b => b.disabled = true);
+      if(match) { btn.classList.add("btn-correct"); triggerAutoPracticeNext(); }
+      else { btn.classList.add("btn-wrong"); showPracticeBanner(false, `Loại từ chính xác: [${q.pos.toUpperCase()}]`); }
+    }
+
+    function loadStress() {
+      let q = getWordForTab('stress'); currentWords.stress = q;
+      document.getElementById("stressWord").innerText = q.en;
+      document.querySelectorAll("#stressOptions .quiz-btn").forEach(b => { b.className = "quiz-btn"; b.disabled = false; });
+    }
+
+    function checkStress(selected, btn) {
+      let q = currentWords.stress;
+      let correct = parseInt(q.stress); if(isNaN(correct)) correct = parseStressIpa(q.stress);
+      document.querySelectorAll("#stressOptions .quiz-btn").forEach(b => b.disabled = true);
+      if(selected === correct) { btn.classList.add("btn-correct"); triggerAutoPracticeNext(); }
+      else { btn.classList.add("btn-wrong"); showPracticeBanner(false, `Nhấn vào âm tiết thứ: ${correct}\nPhiên âm gốc: ${q.stress}`); }
+    }
+
+    function parseStressIpa(ipa) {
+      const v = /[aeiouyæɑɔəɛɪʊɜɒ]/i;
+      let clean = ipa.replace(/[\/\[\]]/g, "");
+      let parts = clean.split("ˈ"); if (parts.length < 2) return 1;
+      let syl = 0; let inV = false;
+      for (let char of parts[0]) { if (v.test(char)) { if (!inV) { syl++; inV = true; } } else { inV = false; } }
+      return syl + 1;
+    }
+
+    function showPracticeBanner(isCorrect, txt) {
+      const b = document.getElementById("practiceGlobalBanner");
+      b.className = isCorrect ? "result-banner correct" : "result-banner wrong";
+      b.innerText = txt; document.getElementById("practiceNextRow").style.display = "flex";
+    }
+
+    // COMPREHENSIVE TEST INTERFACE (70 QUESTIONS)
+    function checkAnswerFlexible(userInput, correctTarget) {
+      let inputClean = userInput.trim().toLowerCase();
+      let cleaned = correctTarget.replace(/\([^)]*\)/g, ""); 
+      let validTargets = cleaned.split(/[,;]/).map(p => p.trim().toLowerCase()).filter(p => p !== "");
+      return validTargets.length === 0 ? inputClean === correctTarget.trim().toLowerCase() : validTargets.includes(inputClean);
+    }
+
+    function startNewTest() {
+      if(words.length < 2) return;
+      document.getElementById("testScoreResult").innerText = "";
+      document.getElementById("testArea").style.display = "block";
+
+      let pool = [...words].sort(() => Math.random() - 0.5);
+      let testSize = Math.min(70, pool.length);
+      let sel = pool.slice(0, testSize);
+      let half = Math.ceil(testSize / 2);
+      
+      testQuestions = sel.map((word, index) => {
+        let isEnToVi = index < half;
+        return {
+          wordObj: word, type: isEnToVi ? "en_to_vi" : "vi_to_en",
+          questionText: isEnToVi ? word.en : word.vi, correctMeaning: isEnToVi ? word.vi : word.en,
+          correctPos: word.pos, correctStress: isNaN(parseInt(word.stress)) ? parseStressIpa(word.stress) : parseInt(word.stress)
+        };
+      });
+
+      const tbody = document.getElementById("testTableBody"); tbody.innerHTML = "";
+      testQuestions.forEach((q, i) => {
+        const row = document.createElement("tr"); row.id = `test-row-${i}`;
+        row.innerHTML = `
+          <td>${i + 1}</td>
+          <td style="font-weight:600; color:var(--text-main);">${q.questionText}</td>
+          <td><input type="text" class="table-input" id="test-ans-meaning-${i}" autocomplete="off"></td>
+          <td>
+            <select class="table-select" id="test-ans-pos-${i}">
+              <option value="">--</option><option value="noun">Noun</option><option value="adjective">Adjective</option><option value="verb">Verb</option><option value="adverb">Adverb</option><option value="preposition">Preposition</option><option value="adj">Adj</option><option value="adv">Adv</option><option value="phrasal verb">Phrasal Verb</option><option value="proper noun">Proper Noun</option>
+            </select>
+          </td>
+          <td>
+            <select class="table-select" id="test-ans-stress-${i}">
+              <option value="">--</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+            </select>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function submitTest() {
+      let fields = testQuestions.length * 3; let correctFields = 0; let totalCorrectRow = 0;
+      testQuestions.forEach((q, i) => {
+        const uMean = document.getElementById(`test-ans-meaning-${i}`).value;
+        const uPos = document.getElementById(`test-ans-pos-${i}`).value.toLowerCase();
+        const uStress = document.getElementById(`test-ans-stress-${i}`).value;
+        const cPos = q.correctPos.toLowerCase();
+
+        let posM = (uPos === cPos) || (uPos === 'adjective' && cPos === 'adj') || (uPos === 'adverb' && cPos === 'adv') || (uPos === 'adj' && cPos === 'adjective') || (uPos === 'adv' && cPos === 'adverb');
+        let meanM = checkAnswerFlexible(uMean, q.correctMeaning);
+        let stressM = (parseInt(uStress) === q.correctStress);
+
+        let row = document.getElementById(`test-row-${i}`);
+        if(posM && meanM && stressM) { row.classList.remove("test-row-wrong"); totalCorrectRow++; } else { row.classList.add("test-row-wrong"); }
+
+        if(meanM) correctFields++; else document.getElementById(`test-ans-meaning-${i}`).insertAdjacentHTML('afterend', `<span class="feedback-text">🔑 ${q.correctMeaning}</span>`);
+        if(posM) correctFields++; else document.getElementById(`test-ans-pos-${i}`).insertAdjacentHTML('afterend', `<span class="feedback-text">🔑 ${q.correctPos}</span>`);
+        if(stressM) correctFields++; else document.getElementById(`test-ans-stress-${i}`).insertAdjacentHTML('afterend', `<span class="feedback-text">🔑 Âm ${q.correctStress}</span>`);
+      });
+
+      let pct = Math.round((correctFields / fields) * 100);
+      const res = document.getElementById("testScoreResult");
+      res.innerText = `Kết quả: Đúng hoàn toàn ${totalCorrectRow}/${testQuestions.length} từ. Điểm thành phần đạt ${correctFields}/${fields} ô (${pct}%).`;
+      res.style.color = pct >= 70 ? "var(--success)" : "var(--danger)";
+    }
+
+    function toggleRandom() {
+      randomMode = !randomMode;
+      document.getElementById("toggleOrderBtn").innerText = randomMode ? "Ngẫu nhiên" : "Tuần tự";
+      document.getElementById("toggleOrderBtn").classList.toggle("secondary", !randomMode);
+      if(currentStudySubTab === 'practice') switchPracticeTab(currentPracticeTab);
+    }
+  </script>
+</body>
+</html>
